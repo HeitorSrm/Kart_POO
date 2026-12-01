@@ -1,23 +1,10 @@
 #include <iostream>
-#include <random>
 #include <string>
 
 #include "entrada/entrada.hpp"
-#include "nucleo/equipe.hpp"
-#include "nucleo/kart.hpp"
 #include "nucleo/regulamento.hpp"
-
-// Mostra a equipe de pit: quem ocupa cada vaga e o tempo de cada funcao.
-void mostrarEquipe(const Equipe& equipe, double litros) {
-    for (Funcao funcao : todasFuncoes()) {
-        const MembroEquipe& m = equipe.membro(funcao);
-        std::cout << "  " << nomeDaFuncao(funcao) << ": " << m.nome << " (" << nomeDaRaridade(m.raridade)
-                  << ")\n";
-    }
-    const TemposDePit tempos = equipe.calcularServico(litros);
-    std::cout << "  Pit com " << litros << " L: " << tempos.servicoSegundos << " s (gargalo: "
-              << nomeDaFuncao(tempos.gargalo) << ")\n";
-}
+#include "nucleo/simulacao.hpp"
+#include "util/formato.hpp"
 
 // --demo: mostra como parse_numero<T> aceita ou recusa o texto digitado.
 template <typename T>
@@ -43,40 +30,77 @@ void demonstrarParseNumero() {
     testarParse<double>("");
 }
 
+// Pergunta o perfil do primeiro kart; os padroes vem do proprio kart padrao.
+void perguntarPerfilDoPrimeiroKart(ConfigCorrida& config) {
+    PerfilKart& perfil = config.karts[0].perfil;
+    const PerfilKart padrao = perfil;
+    std::cout << "Perfil do kart " << config.karts[0].nome << " (Enter = padrao):\n";
+    perfil.potenciaCv = ler_valor("  Potencia (cv)", regulamento::POTENCIA_MIN_CV, regulamento::POTENCIA_MAX_CV,
+                                  padrao.potenciaCv);
+    perfil.tanqueLitros = ler_valor("  Tanque (L)", regulamento::TANQUE_MIN_L, regulamento::TANQUE_MAX_L,
+                                    padrao.tanqueLitros);
+    perfil.velocidadeMaxKmh = ler_valor("  Velocidade maxima (km/h)", regulamento::VELOCIDADE_MIN_KMH,
+                                        regulamento::VELOCIDADE_MAX_KMH, padrao.velocidadeMaxKmh);
+    config.semente = ler_valor("  Semente do sorteio", 0, 999999, config.semente);
+    std::cout << "\n";
+}
+
+void mostrarClassificacao(const ResultadoCorrida& resultado, const std::vector<Estimativa>& estimativas) {
+    std::cout << "=== CLASSIFICACAO (" << resultado.config.voltas << " voltas de " << resultado.config.kmPorVolta
+              << " km, semente " << resultado.config.semente << ") ===\n";
+    std::cout << preencher("Pos", 5) << preencher("Kart", 18) << preencher("Tempo", 10) << preencher("Pits", 6)
+              << preencher("Estimado", 18) << "Melhor volta\n";
+    int posicao = 1;
+    for (int indice : resultado.classificacao) {
+        const ResultadoKart& k = resultado.karts[static_cast<std::size_t>(indice)];
+        const Estimativa& e = estimativas[static_cast<std::size_t>(indice)];
+        std::cout << preencher(std::to_string(posicao++), 5)
+                  << preencher(k.config.nome + " (" + k.config.piloto + ")", 18)
+                  << preencher(minutosSegundos(k.tempoTotal), 10)
+                  << preencher(std::to_string(k.pits.size()), 6)
+                  << preencher(std::to_string(e.pitsEstimados) + " (" + e.limitante + ")", 18)
+                  << numero(k.melhorVolta, 1) << " s\n";
+    }
+}
+
+// --eventos: tudo o que aconteceu, na ordem do tempo (todos os karts juntos).
+void mostrarEventos(const ResultadoCorrida& resultado) {
+    std::cout << "\n=== EVENTOS DA CORRIDA ===\n";
+    for (const Evento& e : resultado.eventos) {
+        std::cout << "[" << minutosSegundos(e.tempo) << "] "
+                  << resultado.config.karts[static_cast<std::size_t>(e.kart)].nome << ": " << e.texto << "\n";
+    }
+}
+
 int main(int argc, char* argv[]) {
-    if (argc > 1 && std::string(argv[1]) == "--demo") {
-        demonstrarParseNumero();
-        return 0;
+    bool mostrarTodosEventos = false;
+    for (int i = 1; i < argc; ++i) {
+        const std::string opcao = argv[i];
+        if (opcao == "--demo") {
+            demonstrarParseNumero();
+            return 0;
+        }
+        if (opcao == "--eventos") mostrarTodosEventos = true;
     }
 
-    // O usuario escolhe o perfil do kart; Enter mantem o padrao.
-    PerfilKart perfil{};
-    perfil.potenciaCv = ler_valor("Potencia (cv)", regulamento::POTENCIA_MIN_CV, regulamento::POTENCIA_MAX_CV, 30.0);
-    perfil.tanqueLitros = ler_valor("Tanque (L)", regulamento::TANQUE_MIN_L, regulamento::TANQUE_MAX_L, 10.0);
-    perfil.velocidadeMaxKmh = ler_valor("Velocidade maxima (km/h)", regulamento::VELOCIDADE_MIN_KMH,
-                                        regulamento::VELOCIDADE_MAX_KMH, 120);
+    ConfigCorrida config = configuracaoPadrao();
+    perguntarPerfilDoPrimeiroKart(config);
 
-    Kart kart("Cometa", "Mario", "CH-001", "Vermelho", perfil);
-    std::cout << "Kart criado com perfil: " << perfil.potenciaCv << " cv, tanque " << perfil.tanqueLitros
-              << " L, max " << perfil.velocidadeMaxKmh << " km/h\n\n";
-
-    // --- Equipe de pit (bloco temporario: o menu final substitui isto) ---
-    Equipe equipe({"Ana", "Beto", "Cris"});
-    const double litros = perfil.tanqueLitros / 2.0;
-    std::cout << "Equipe inicial (todos Comuns):\n";
-    mostrarEquipe(equipe, litros);
-
-    std::mt19937 gerador(15);
-    std::cout << "\nSorteando 6 cartas de novos membros:\n";
-    for (int i = 1; i <= 6; ++i) {
-        const MembroEquipe carta = sortearMembro(gerador);
-        const bool trocou = equipe.substituirSeMelhor(carta);
-        std::cout << "  " << i << ". " << carta.nome << " - " << nomeDaFuncao(carta.funcao) << " ("
-                  << nomeDaRaridade(carta.raridade) << "): " << (trocou ? "entrou na equipe" : "descartado")
-                  << "\n";
+    // caso de erro: perfil que nao comporta nem uma volta (ex.: 40 cv com tanque de 1 L)
+    const std::vector<std::string> erros = validar(config);
+    if (!erros.empty()) {
+        std::cout << "Configuracao invalida:\n";
+        for (const std::string& erro : erros) std::cout << "  - " << erro << "\n";
+        return 1;
     }
 
-    std::cout << "\nEquipe depois das cartas:\n";
-    mostrarEquipe(equipe, litros);
+    std::vector<Estimativa> estimativas;
+    for (std::size_t i = 0; i < config.karts.size(); ++i) {
+        estimativas.push_back(estimar(config, static_cast<int>(i)));
+    }
+
+    const ResultadoCorrida resultado = simularCorrida(config);
+    mostrarClassificacao(resultado, estimativas);
+    if (mostrarTodosEventos) mostrarEventos(resultado);
     return 0;
 }
