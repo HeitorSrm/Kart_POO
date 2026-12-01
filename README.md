@@ -2,6 +2,16 @@
 
 O Kart dos laboratórios anteriores virou um **simulador de corrida em C++17**. No terminal, o usuário configura a corrida num menu, vários karts "fantasmas" correm na mesma linha do tempo, o **pit é disparado automaticamente pelos sensores do `Kart`** e cada kart tem uma **equipe de pit sorteada em cartas** (Comum, Raro, Épico, Lendário). A corrida é mostrada aos poucos, com cores, e termina com a classificação e as equipes finais. O mesmo resultado também vira um **relatório HTML** (`relatorio_corrida.html`) com a corrida animada.
 
+## Capturas
+
+**Replay no terminal** (semente 15): cada kart com a sua cor, pit em vermelho, cartas coloridas pela raridade, classificação e equipes no fim.
+
+![Replay da corrida no terminal](docs/img/terminal-corrida.png)
+
+**Relatório HTML** da mesma corrida: pista animada, classificação ao vivo, equipes de pit com as cartas, sorteios e gráfico contra o vencedor.
+
+![Relatório HTML da corrida](docs/img/relatorio-html.png)
+
 ## 1. Direção do projeto e o que melhorou
 
 **Pergunta do guia: "o que eu melhorei no meu Cometa? Por que minha solução é melhor que a anterior?"**
