@@ -70,7 +70,7 @@ void demonstrarParseNumero() {
 
 int main() {
     // --- TESTES DO KART ---
-    Kart kart1("Cometa", "Mario", "CH-001", "Vermelho");
+    Kart kart1("Cometa", "Mario", "CH-001", "Vermelho", PerfilKart{30.0, 10.0, 120});
 
     kart1.acelerar(30);
     kart1.acelerar(70);
@@ -87,7 +87,9 @@ int main() {
     kart1.abastecer(3.0);
     kart1.registrarVolta(61.8);
     kart1.registrarVolta(60.9);
-    kart1.registrarVolta(-2.0); // Vai recusar
+    if (!kart1.registrarVolta(-2.0)) { // Vai recusar
+        std::cout << "Volta " << kart1.getNome() << " inválida!\n" << std::endl;
+    }
 
     // --- 5. TESTE DOS SENSORES ---
     kart1.frear(kart1.getVelocidadeKmh()); 
