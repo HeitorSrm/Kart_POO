@@ -3,3 +3,4 @@ a.out
 *.o
 .vscode/
 build/
+relatorio_corrida.html
