@@ -16,6 +16,18 @@ namespace regulamento {
 
     constexpr int VELOCIDADE_MIN_KMH = 20;
     constexpr int VELOCIDADE_MAX_KMH = 120;
+
+    // A corrida
+    constexpr double KM_VOLTA_MIN = 0.2;
+    constexpr double KM_VOLTA_MAX = 5.0;
+    constexpr int VOLTAS_MIN = 2;
+    constexpr int VOLTAS_MAX = 60;
+    constexpr int KARTS_MIN = 1;
+    constexpr int KARTS_MAX = 4;
+    constexpr int SEMENTE_MIN = 1;
+    constexpr int SEMENTE_MAX = 999999;
+    constexpr int REPLAY_MIN_MS = 0;     // 0 = mostra tudo de uma vez
+    constexpr int REPLAY_MAX_MS = 100;
 }
 
 #endif

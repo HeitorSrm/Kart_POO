@@ -81,4 +81,16 @@ T ler_valor(const std::string& pergunta, T minimo, T maximo, T padrao,
     }
 }
 
+// Texto livre com valor padrao (Enter ou fim da entrada).
+inline std::string ler_texto(const std::string& pergunta, const std::string& padrao,
+                             std::istream& entrada = std::cin, std::ostream& saida = std::cout) {
+    saida << pergunta << " [Enter = " << padrao << "]: ";
+    std::string linha;
+    if (!std::getline(entrada, linha)) return padrao;
+    const auto inicio = linha.find_first_not_of(" \t\r");
+    if (inicio == std::string::npos) return padrao;
+    const auto fim = linha.find_last_not_of(" \t\r");
+    return linha.substr(inicio, fim - inicio + 1);
+}
+
 #endif
