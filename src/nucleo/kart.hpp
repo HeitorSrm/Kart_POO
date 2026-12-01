@@ -4,14 +4,24 @@
 
 #include <string>
 
+// Caracteristicas de um kart. Cada kart nasce com o seu perfil, em vez de
+// todos obedecerem a numeros fixos escritos dentro dos metodos.
+struct PerfilKart {
+    double potenciaCv;
+    double tanqueLitros;
+    int velocidadeMaxKmh;
+};
+
 class Kart {
 public:
-    Kart(std::string nome, std::string piloto, std::string chassi, std::string cor);
+    // Lanca std::invalid_argument se potencia, tanque ou velocidade maxima forem <= 0.
+    Kart(std::string nome, std::string piloto, std::string chassi, std::string cor, PerfilKart perfil);
 
     std::string getNome() const;
     std::string getPiloto() const;
     std::string getChassi() const;
     std::string getCor() const;
+    PerfilKart perfil() const;
     int getVelocidadeKmh() const;
     double getCombustivelLitros() const;
     int quantidadeVoltas() const;
@@ -24,6 +34,7 @@ public:
     bool acelerar(int incrementoKmh);
     bool frear(int decrementoKmh);
     bool abastecer(double litros);
+    bool consumir(double litros);
     bool registrarVolta(double tempo);
 
 
@@ -50,6 +61,7 @@ private:
     std::string piloto_;
     std::string chassi_;
     std::string cor_;
+    PerfilKart perfil_;
     int velocidadeKmh_;
     double combustivelLitros_;
     int quantidadeVoltas_;

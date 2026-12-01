@@ -2,21 +2,27 @@
 #include <iostream>
 #include <string>
 #include <cmath> 
+#include <stdexcept>
 #include "sensor.hpp"
 
 
-Kart::Kart(std::string nome, std::string piloto, std::string chassi, std::string cor)
-    : nome_{nome}, piloto_{piloto}, chassi_{chassi}, cor_{cor}, quantidadeVoltas_{0},
-     melhorVolta_{0.0}, velocidadeKmh_{0}, combustivelLitros_{5.0},
+Kart::Kart(std::string nome, std::string piloto, std::string chassi, std::string cor, PerfilKart perfil)
+    : nome_{nome}, piloto_{piloto}, chassi_{chassi}, cor_{cor}, perfil_{perfil}, quantidadeVoltas_{0},
+     melhorVolta_{0.0}, velocidadeKmh_{0}, combustivelLitros_{perfil.tanqueLitros},
       sensorPressao_{"PNEU_1", 82.0, 70.0, 90.0},
       sensorTemperatura_{"MOTOR_1", 92.0, 105.0}, 
       sensorLuminosidade_{"LUZ_1", 700.0, 150.0},         
-      faroisLigados_{false} {}
+      faroisLigados_{false} {
+    if (perfil.potenciaCv <= 0.0 || perfil.tanqueLitros <= 0.0 || perfil.velocidadeMaxKmh <= 0) {
+        throw std::invalid_argument("Perfil do kart invalido: potencia, tanque e velocidade maxima devem ser positivos.");
+    }
+}
 
 std::string Kart::getNome() const{ return nome_;}
 std::string Kart::getPiloto() const{ return piloto_;}
 std::string Kart::getChassi() const{ return chassi_;}
 std::string Kart::getCor() const{ return cor_;}
+PerfilKart Kart::perfil() const{ return perfil_;}
 int Kart::getVelocidadeKmh() const{ return velocidadeKmh_;}
 double Kart::getCombustivelLitros() const{ return combustivelLitros_;}
 int Kart::quantidadeVoltas() const{ return quantidadeVoltas_;}
@@ -39,7 +45,7 @@ bool Kart::repintar(std::string novaCor) {
 }
 
 bool Kart::acelerar(int incrementoKmh) {
-    if (incrementoKmh <= 0 || velocidadeKmh_ + incrementoKmh > 120) { return false; }
+    if (incrementoKmh <= 0 || velocidadeKmh_ + incrementoKmh > perfil_.velocidadeMaxKmh) { return false; }
     velocidadeKmh_ += incrementoKmh;
     return true;
 }
@@ -51,8 +57,16 @@ bool Kart::frear(int decrementoKmh) {
 }
 
 bool Kart::abastecer(double litros) {
-    if (litros <= 0.0 || combustivelLitros_ + litros > 10.0) { return false; }
+    constexpr double TOLERANCIA = 1e-9;   // erro de arredondamento do double
+    if (litros <= 0.0 || combustivelLitros_ + litros > perfil_.tanqueLitros + TOLERANCIA) { return false; }
     combustivelLitros_ += litros;
+    if (combustivelLitros_ > perfil_.tanqueLitros) { combustivelLitros_ = perfil_.tanqueLitros; }
+    return true;
+}
+
+bool Kart::consumir(double litros) {
+    if (litros < 0.0 || litros > combustivelLitros_) { return false; }
+    combustivelLitros_ -= litros;
     return true;
 }
 
