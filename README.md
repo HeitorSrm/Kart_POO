@@ -1,6 +1,6 @@
 # Cometa: simulador de corrida e pit stop (Projeto Cometa Livre, ECOP13A)
 
-O Kart dos laboratórios anteriores virou um **simulador de corrida em C++17**. No terminal, o usuário configura a corrida num menu, vários karts "fantasmas" correm na mesma linha do tempo, o **pit é disparado automaticamente pelos sensores do `Kart`** e cada kart tem uma **equipe de pit sorteada em cartas** (Comum, Raro, Épico, Lendário). A corrida é mostrada aos poucos, com cores, e termina com a classificação e as equipes finais.
+O Kart dos laboratórios anteriores virou um **simulador de corrida em C++17**. No terminal, o usuário configura a corrida num menu, vários karts "fantasmas" correm na mesma linha do tempo, o **pit é disparado automaticamente pelos sensores do `Kart`** e cada kart tem uma **equipe de pit sorteada em cartas** (Comum, Raro, Épico, Lendário). A corrida é mostrada aos poucos, com cores, e termina com a classificação e as equipes finais. O mesmo resultado também vira um **relatório HTML** (`relatorio_corrida.html`) com a corrida animada.
 
 ## 1. Direção do projeto e o que melhorou
 
@@ -26,6 +26,7 @@ O Kart dos laboratórios anteriores virou um **simulador de corrida em C++17**. 
 | `entrada/entrada.hpp` | `parse_numero<T>`, `is_between<T>`, `ler_valor<T>`, `ler_texto` |
 | `apresentacao/menu.*` | Menu principal e configuração |
 | `apresentacao/narrador.*`, `apresentacao/cores.hpp` | `PainelTerminal`: replay progressivo, classificação e equipes (só lê o resultado) |
+| `apresentacao/relatorio_html.*`, `relatorio/modelo_relatorio.html` | Grava o resultado em JSON dentro do modelo HTML e gera o relatório (só lê o resultado) |
 | `util/formato.hpp` | Formatadores de texto (`numero`, `minutosSegundos`, `preencher`) |
 | `main.cpp` | `--demo` ou o menu |
 
@@ -34,6 +35,7 @@ O Kart dos laboratórios anteriores virou um **simulador de corrida em C++17**. 
 - **Equipe em cartas**: 3 funções (Abastecedor, Trocador de pneus, Macaqueiro) e raridades com chance de 60/27/10/3 % que tiram 0/2/5/8 s do serviço. A cada 2 voltas sai uma carta, que só substitui o ocupante se for mais rara. O serviço custa `0,7 × (função mais lenta) + 0,3 × (média das três)`, e o abastecimento é proporcional aos litros.
 - **Karts fantasmas**: karts com perfis diferentes correm sem interagir e o replay os mostra juntos. Há um ponto ótimo de potência: mais potência acelera, mas o consumo cresce com o quadrado dela e força mais pits.
 - **Replay progressivo**: a simulação gera os eventos primeiro e o terminal os reproduz acelerado, com cores.
+- **Relatório HTML**: arquivo único que abre com duplo clique, com pista animada, classificação ao vivo, equipes de pit, sorteios, gráfico contra o vencedor e pódio.
 - **Semente**: Enter sorteia uma semente nova a cada corrida; digitar um número reproduz exatamente a corrida.
 
 ## 2. Onde usei templates e STL, e por quê
@@ -85,6 +87,8 @@ Sem `make`: `g++ -std=c++17 -Wall -Wextra -I src -o programa $(find src -name '*
 - `./programa --demo`: `"12"` aceito; `"12abc"` e `"12.5"` (como `int`) recusados; `"12.5"` aceito e `"NaN"` e `""` recusados (como `double`).
 
 **Menu:** `1` inicia a corrida, `2` configura a corrida (km por volta, voltas, semente, velocidade do replay), `3` configura os karts (quantidade de 1 a 4 e, por kart, nome, piloto, cor, potência, tanque e velocidade máxima), `4` mostra a estimativa de voltas por pit, pits e tempo, `0` sai.
+
+**Relatório HTML:** ao fim de cada corrida o menu grava `relatorio_corrida.html` na pasta atual (rode o programa na pasta do projeto, onde está `relatorio/modelo_relatorio.html`). Abra o arquivo com duplo clique: não precisa de servidor nem de internet. Tem controle de velocidade e o botão "Ir ao pódio". Se o modelo não for encontrado, o programa avisa e continua.
 
 **Como conferi:** compila sem avisos; a estimativa do menu `4` fica próxima do tempo simulado (Cometa: 11:14.8 estimado contra 11:14.9 simulado); a mesma semente produz saída idêntica; o replay padrão leva cerca de 6 s.
 
