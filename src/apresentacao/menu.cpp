@@ -3,6 +3,7 @@
 #include "cores.hpp"
 #include "entrada/entrada.hpp"
 #include "narrador.hpp"
+#include "relatorio_html.hpp"
 #include "nucleo/regulamento.hpp"
 #include "nucleo/simulacao.hpp"
 
@@ -110,6 +111,7 @@ namespace {
         painel.reproduzir(resultado, sessao.replayMs);
         painel.classificacao(resultado);
         painel.equipes(resultado);
+        gerarRelatorioEAvisar(resultado);
     }
 }
 

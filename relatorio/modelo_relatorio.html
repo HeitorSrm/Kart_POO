@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatório da corrida – Cometa</title>
+<style>
+:root{--bg:#0b1220;--panel:#111a2e;--panel2:#0e172a;--line:#22304d;--txt:#e6edf7;--mut:#8aa0c2;--ok:#34d399;--warn:#f59e0b;--bad:#f87171}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;justify-content:space-between;margin-bottom:10px}
+h1{margin:0;font-size:22px;letter-spacing:.2px}
+h2{margin:0 0 10px;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:var(--mut);font-weight:700}
+.sub{color:var(--mut);margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:#16223b;border:1px solid var(--line);color:#c6d3ea;border-radius:999px;padding:3px 10px;font-size:12px;white-space:nowrap}
+.chip.demo{background:#3b2a07;border-color:#7c5a10;color:#fcd34d}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:14px}
+button{font:inherit;color:var(--txt);background:#1a2a4a;border:1px solid #2c426e;border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{background:#23375f}
+button.on{background:#2f5bd3;border-color:#5b86ff}
+#play{min-width:92px;font-weight:700}
+#scrub{flex:1 1 220px;accent-color:#5b86ff}
+#clock{font-variant-numeric:tabular-nums;min-width:150px;text-align:right;color:#c6d3ea}
+.grid{display:grid;grid-template-columns:1.05fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.cap{color:var(--mut);font-size:12px;margin-top:6px}
+/* pista */
+svg text{font-family:inherit}
+#track{width:100%;height:auto;display:block}
+.dot text{font-size:9px;font-weight:800;fill:#fff;text-anchor:middle}
+/* tabela */
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:11px;color:var(--mut);text-align:left;font-weight:600;padding:0 6px 6px;white-space:nowrap}
+td{padding:7px 6px;border-top:1px solid var(--line);white-space:nowrap}
+td.pos{font-weight:800;font-size:16px;width:26px}
+.kname{display:inline-flex;align-items:center;gap:7px;font-weight:700}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+.st{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#1a2a4a;color:#c6d3ea}
+.st.run{background:#0f3a2b;color:#6ee7b7}.st.pit{background:#4a2f06;color:#fcd34d}.st.fin{background:#1e3a8a;color:#bfdbfe}
+.v-warn{color:var(--warn);font-weight:700}.v-bad{color:var(--bad);font-weight:700}
+/* cartas */
+.card{--rc:#94a3b8;width:132px;min-height:168px;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:5px;position:relative;overflow:hidden;
+ background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 24%,#0f1830),#0a1224 72%);border:2px solid var(--rc);
+ box-shadow:0 6px 16px #0008,0 0 16px color-mix(in srgb,var(--rc) 35%,transparent)}
+.card .c-top{display:flex;justify-content:space-between;align-items:center}
+.card .c-ico{width:26px;height:26px;color:var(--rc)}
+.card .c-ico svg{width:100%;height:100%;display:block}
+.card .c-rar{font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--rc)}
+.card .c-role{font-size:12px;font-weight:700;color:#dbe6f8}
+.card .c-name{font-size:12px;color:#c6d3ea;flex:1}
+.card .c-bonus{font-size:13px;font-weight:800;color:var(--rc)}
+.card.r3::after{content:"";position:absolute;top:-60%;bottom:-60%;width:40%;left:-60%;background:linear-gradient(100deg,transparent,#ffffff55,transparent);transform:skewX(-15deg);animation:shine 2.8s infinite}
+@keyframes shine{0%{left:-60%}60%,100%{left:130%}}
+.card.mini{width:96px;min-height:122px;padding:7px;gap:3px;border-radius:10px}
+.card.mini .c-ico{width:20px;height:20px}.card.mini .c-rar{font-size:9px}.card.mini .c-role{font-size:10px}.card.mini .c-name{font-size:10px}.card.mini .c-bonus{font-size:11px}
+.card.pulse{animation:pulse 1.2s ease-out 2}
+@keyframes pulse{0%{transform:scale(1)}30%{transform:scale(1.12)}100%{transform:scale(1)}}
+.flip{perspective:900px;width:150px;height:196px;margin:0 auto}
+.flip-in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.flip.on .flip-in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face.front{transform:rotateY(180deg)}
+.face .card{width:100%;height:100%}
+.face.back{border-radius:12px;border:2px solid #3b4f7a;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:800;color:#5b6f9a;
+ background:repeating-linear-gradient(45deg,#14213d 0 10px,#101a31 10px 20px)}
+.drawbox{display:flex;flex-direction:column;align-items:center;gap:10px;min-height:250px;justify-content:center;text-align:center}
+.drawtxt{max-width:300px;color:#c6d3ea}
+.ph{color:var(--mut)}
+.crewrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.crewrow:first-child{border-top:0;padding-top:0}
+.crewrow .who{width:92px;flex:none}
+.crewrow .who b{display:block}
+.cards{display:flex;gap:8px;flex-wrap:wrap}
+/* log */
+#log{height:340px;overflow:hidden;display:flex;flex-direction:column;gap:3px}
+.ev{display:flex;gap:8px;align-items:baseline;padding:3px 6px;border-radius:6px;font-size:12.5px}
+.ev.new{animation:ev .6s ease-out}
+@keyframes ev{from{background:#2a3d68}to{background:transparent}}
+.ev .tm{color:var(--mut);font-variant-numeric:tabular-nums;width:46px;flex:none}
+.ev .tag{font-size:11px;font-weight:800;border-radius:5px;padding:0 6px;color:#fff;flex:none}
+.ev.alert{background:#3a2406}.ev.alert .tx{color:#fcd34d}
+.ev.pit .tx{color:#fde68a}.ev.draw .tx{color:#d8b4fe}.ev.finish .tx{color:#93c5fd;font-weight:700}.ev.start .tx{color:#a7f3d0}
+/* grafico */
+#chart{width:100%;height:auto;display:block}
+#chart .grid{stroke:#22304d;stroke-width:1}
+#chart .ax{fill:#8aa0c2;font-size:11px}
+.leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--mut);font-size:12px}
+/* podio */
+#podio .empty{color:var(--mut);padding:26px 0;text-align:center}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:18px;flex-wrap:wrap}
+.place{display:flex;flex-direction:column;align-items:center;gap:6px;width:300px;animation:rise .8s ease-out both}
+.place.p1{order:2}.place.p2{order:1;animation-delay:.25s}.place.p3{order:3;animation-delay:.45s}
+@keyframes rise{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+.stack{display:flex;justify-content:center;height:150px;align-items:flex-end;margin-bottom:-6px}
+.stack .card{margin:0 -6px;transform-origin:50% 100%}
+.stack .card:nth-child(1){transform:rotate(-9deg) translateY(6px)}
+.stack .card:nth-child(2){transform:translateY(-6px);z-index:2}
+.stack .card:nth-child(3){transform:rotate(9deg) translateY(6px)}
+.kartsvg{width:200px;height:auto;display:block}
+.block{width:100%;border-radius:10px 10px 4px 4px;text-align:center;padding:10px 8px;background:linear-gradient(180deg,#1b2b4d,#12203c);border:1px solid var(--line)}
+.p1 .block{min-height:170px;border-top:3px solid #fbbf24}.p2 .block{min-height:128px;border-top:3px solid #cbd5e1}.p3 .block{min-height:100px;border-top:3px solid #c2763d}
+.block .pos{font-size:26px;font-weight:900;line-height:1}
+.block .pn{font-weight:800;font-size:15px}
+.block .pt{font-variant-numeric:tabular-nums;font-size:18px;font-weight:800;margin-top:2px}
+.block .pd{color:var(--mut);font-size:12px}
+.pchips{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.pchips .chip{font-size:11px;padding:2px 8px}
+.how ul{margin:6px 0 0;padding-left:18px;color:#c6d3ea}
+.how code{background:#16223b;border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Corrida Cometa Livre · relatório</h1>
+      <div class="sub" id="resumo"></div>
+    </div>
+    <div class="chips"><span class="chip demo">dados da última corrida simulada</span><span class="chip">karts fantasmas: mesmo traçado, sem ultrapassagens</span></div>
+  </header>
+
+  <div class="controls">
+    <button id="play">⏸ Pausar</button>
+    <span id="speeds"></span>
+    <input type="range" id="scrub" min="0" max="1" step="0.1" value="0" aria-label="linha do tempo">
+    <span id="clock"></span>
+    <button id="reiniciar">↺ Reiniciar</button>
+    <button id="fim">⏭ Ir ao pódio</button>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Pista</h2>
+      <svg id="track" viewBox="0 0 600 290" aria-label="Pista com os karts">
+        <path id="pista" d="M300,230 L460,230 A100,100 0 0 0 460,30 L140,30 A100,100 0 0 0 140,230 Z" fill="none" stroke="#1c2a47" stroke-width="34" stroke-linejoin="round"/>
+        <path d="M300,230 L460,230 A100,100 0 0 0 460,30 L140,30 A100,100 0 0 0 140,230 Z" fill="none" stroke="#2f4372" stroke-width="1.5" stroke-dasharray="6 8"/>
+        <line x1="300" y1="211" x2="300" y2="249" stroke="#fff" stroke-width="4" stroke-dasharray="4 4"/>
+        <text x="300" y="206" fill="#8aa0c2" font-size="11" text-anchor="middle">largada / chegada</text>
+        <rect x="205" y="257" width="190" height="20" rx="5" fill="#2a2208" stroke="#7c5a10"/>
+        <text x="300" y="271" fill="#fcd34d" font-size="11" text-anchor="middle" font-weight="700">BOX (pit lane · limite 30 km/h)</text>
+        <g id="dots"></g>
+      </svg>
+      <div class="cap">Cada ponto é um kart. Quando o kart entra no pit, o ponto vai para o box e fica lá durante o serviço.</div>
+    </div>
+    <div class="panel">
+      <h2>Classificação ao vivo</h2>
+      <table>
+        <thead><tr><th></th><th>Kart</th><th>Volta</th><th>Tanque</th><th>Pneu</th><th>Motor</th><th>Situação</th><th>Atraso</th></tr></thead>
+        <tbody id="rank"></tbody>
+      </table>
+      <div class="cap">Tanque, pneu e motor vêm dos sensores do <code>Kart</code> no fim de cada volta. Vermelho = valor que dispara o pit.</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Último sorteio</h2>
+      <div class="drawbox" id="drawbox"></div>
+    </div>
+    <div class="panel">
+      <h2>Equipes de pit</h2>
+      <div id="crews"></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Eventos</h2>
+      <div id="log"></div>
+    </div>
+    <div class="panel">
+      <h2>Tempo de prova comparado ao vencedor (s)</h2>
+      <svg id="chart" viewBox="0 0 640 250"></svg>
+      <div class="leg" id="leg"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="podio" style="margin-bottom:14px">
+    <h2>Pódio</h2>
+    <div id="podiobox"></div>
+  </div>
+
+  <div class="panel how">
+    <h2>Como este arquivo é gerado</h2>
+    <ul>
+      <li>O programa C++ escreve este arquivo com <code>std::ofstream</code>: um modelo fixo de HTML/CSS/JS e, no meio, um bloco <code>const D = {…}</code> com os dados da corrida (eventos, cartas, tempos).</li>
+      <li>Para ver: dar duplo clique no arquivo. Ele abre no navegador direto do disco, sem servidor, sem internet e sem instalar nada.</li>
+      <li>O replay é feito pelo navegador a partir dos eventos; o C++ só calcula e grava. A simulação não depende da tela.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(function(){
+const D = /*__DADOS__*/;
+const RAR = D.raridades, KARTS = D.karts, V = D.corrida.voltas;
+const FUN = {}; D.funcoes.forEach(f => FUN[f.id] = f);
+const TMAX = Math.max.apply(null, KARTS.map(k => k.total));
+const BASE_RATE = 12;               // segundos simulados por segundo real (velocidade 1x)
+const MOTIVO = {combustivel:'combustível não cobre a próxima volta', pressao:'pressão do pneu fora da faixa', temperatura:'temperatura do motor acima do limite'};
+const $ = s => document.querySelector(s);
+const f1 = x => x.toFixed(1).replace('.', ',');
+const fmt = s => { const m = Math.floor(s/60); const r = (s - m*60).toFixed(1); return m + ':' + (parseFloat(r) < 10 ? '0' : '') + r; };
+const setHTML = (el, html) => { if (el._h !== html) { el._h = html; el.innerHTML = html; } };
+
+const ICON = {
+  abastecedor:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M4 21h12"/><path d="M15 9h2a2 2 0 0 1 2 2v5a1.6 1.6 0 0 0 3.2 0V8L19 5"/><rect x="7.5" y="6" width="5" height="4" rx="1" fill="currentColor" opacity=".35"/></svg>',
+  trocador:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6M5.6 5.6l4.3 4.3M14.1 14.1l4.3 4.3M18.4 5.6l-4.3 4.3M9.9 14.1l-4.3 4.3" opacity=".6"/></svg>',
+  macaqueiro:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M7 21l5-13 5 13"/><path d="M9.5 14h5"/><rect x="9" y="3" width="6" height="5" rx="1.5" fill="currentColor" opacity=".35"/></svg>'
+};
+
+function cardHTML(m, f, cls){
+  const r = RAR[m.r];
+  return '<div class="card r' + m.r + ' ' + (cls||'') + '" style="--rc:' + r.cor + '">' +
+    '<div class="c-top"><span class="c-ico">' + ICON[f] + '</span><span class="c-rar">' + r.nome + '</span></div>' +
+    '<div class="c-role">' + FUN[f].nome + '</div>' +
+    '<div class="c-name">' + m.nome + '</div>' +
+    '<div class="c-bonus">' + (r.bonus ? '−' + r.bonus + ' s' : 'sem bônus') + '</div></div>';
+}
+function kartSVG(cor, num){
+  return '<svg class="kartsvg" viewBox="0 0 180 92" aria-hidden="true">' +
+  '<ellipse cx="90" cy="84" rx="72" ry="5" fill="#000" opacity=".35"/>' +
+  '<rect x="8" y="30" width="26" height="10" rx="3" fill="#0f172a"/>' +
+  '<rect x="30" y="38" width="122" height="30" rx="13" fill="' + cor + '"/>' +
+  '<rect x="136" y="44" width="32" height="14" rx="6" fill="' + cor + '" stroke="#0b1220" stroke-opacity=".3"/>' +
+  '<rect x="50" y="28" width="36" height="18" rx="7" fill="#1e293b"/>' +
+  '<circle cx="68" cy="22" r="10" fill="#f1f5f9"/><rect x="63" y="18" width="14" height="6" rx="3" fill="#0f172a" opacity=".8"/>' +
+  '<circle cx="110" cy="36" r="7" fill="none" stroke="#0f172a" stroke-width="3"/>' +
+  '<circle cx="52" cy="70" r="14" fill="#0f172a"/><circle cx="52" cy="70" r="6" fill="#64748b"/>' +
+  '<circle cx="140" cy="70" r="12" fill="#0f172a"/><circle cx="140" cy="70" r="5" fill="#64748b"/>' +
+  '<text x="92" y="60" text-anchor="middle" font-size="16" font-weight="800" fill="#fff" opacity=".92">' + num + '</text></svg>';
+}
+
+/* ---------- estado derivado do tempo t ---------- */
+function crewAt(k, tt){
+  const c = JSON.parse(JSON.stringify(k.crewInicial));
+  k.draws.forEach(d => { if (d.t <= tt && d.mudou) c[d.funcao] = {nome:d.nome, r:d.r}; });
+  return c;
+}
+function sensAt(k, tt){
+  let ev = {t:-1, litros:k.tanque, pneu:84, temp:90};
+  k.laps.forEach(l => { if (l.fim <= tt) ev = {t:l.fim, litros:l.litros, pneu:l.pneu, temp:l.temp}; });
+  k.pits.forEach(p => { if (p.fim <= tt && p.fim > ev.t) ev = {t:p.fim, litros:p.apos.litros, pneu:p.apos.pneu, temp:p.apos.temp}; });
+  return ev;
+}
+function emPit(k, tt){ return k.pits.some(p => tt >= p.inicio && tt < p.fim); }
+function status(k, tt){
+  if (tt >= k.total) return ['FINALIZOU', 'fin'];
+  if (emPit(k, tt)) return ['NO PIT', 'pit'];
+  if (tt <= 0) return ['GRID', ''];
+  return ['NA PISTA', 'run'];
+}
+function ranking(tt){
+  return KARTS.map(k => {
+    const done = k.laps.filter(l => l.fim <= tt);
+    return {k:k, c:done.length, last: done.length ? done[done.length-1].fim : 0};
+  }).sort((a, b) => b.c - a.c || a.last - b.last);
+}
+
+/* ---------- pista ---------- */
+const pathEl = $('#pista'), PL = pathEl.getTotalLength(), NS = 'http://www.w3.org/2000/svg';
+const dots = KARTS.map((k, i) => {
+  const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'dot');
+  g.innerHTML = '<circle r="8" fill="' + k.cor + '" stroke="#fff" stroke-width="1.6"/><text y="3">' + k.nome[0] + '</text>';
+  $('#dots').appendChild(g); return g;
+});
+function ptAt(frac, off){
+  const s = (((frac % 1) + 1) % 1) * PL;
+  const p = pathEl.getPointAtLength(s), q = pathEl.getPointAtLength((s + 1) % PL);
+  const dx = q.x - p.x, dy = q.y - p.y, m = Math.hypot(dx, dy) || 1;
+  return {x: p.x - dy/m*off, y: p.y + dx/m*off};
+}
+function updateTrack(tt){
+  KARTS.forEach((k, i) => {
+    let x, y;
+    if (emPit(k, tt)) { x = 235 + i*65; y = 267; }
+    else if (tt >= k.total) { const p = ptAt(0, (i-1)*9); x = p.x; y = p.y; }
+    else {
+      const lap = k.laps.find(l => l.fim > tt) || k.laps[k.laps.length-1];
+      const fr = Math.max(0, Math.min(1, (tt - lap.inicio) / lap.dur));
+      const p = ptAt(fr, (i-1)*9); x = p.x; y = p.y;
+    }
+    dots[i].setAttribute('transform', 'translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')');
+  });
+}
+
+/* ---------- classificação ---------- */
+function updateRank(tt){
+  const r = ranking(tt), lead = r[0];
+  let h = '';
+  r.forEach((row, i) => {
+    const k = row.k, s = sensAt(k, tt), st = status(k, tt);
+    const fin = tt >= k.total;
+    const fuelBad = !fin && s.litros < k.consumoVolta + 0.15;
+    const pneuCls = fin ? '' : (s.pneu < 70 ? 'v-bad' : (s.pneu < 74 ? 'v-warn' : ''));
+    const tempCls = fin ? '' : (s.temp > 105 ? 'v-bad' : (s.temp > 100 ? 'v-warn' : ''));
+    let atraso = '—';
+    if (i > 0) atraso = row.c === lead.c ? '+' + f1(row.last - lead.last) + ' s' : '−' + (lead.c - row.c) + ' v';
+    h += '<tr><td class="pos">' + (i+1) + '</td>' +
+      '<td><span class="kname"><span class="sw" style="background:' + k.cor + '"></span>' + k.nome + '</span><div class="cap" style="margin:0">' + k.potencia + ' cv · ' + k.piloto + '</div></td>' +
+      '<td>' + row.c + '/' + V + '</td>' +
+      '<td class="' + (fuelBad ? 'v-bad' : '') + '">' + s.litros.toFixed(1).replace('.', ',') + ' L</td>' +
+      '<td class="' + pneuCls + '">' + s.pneu.toFixed(0) + ' kPa</td>' +
+      '<td class="' + tempCls + '">' + s.temp.toFixed(0) + ' °C</td>' +
+      '<td><span class="st ' + st[1] + '">' + st[0] + '</span></td><td>' + atraso + '</td></tr>';
+  });
+  setHTML($('#rank'), h);
+}
+
+/* ---------- eventos ---------- */
+const EVT = [{t:0, o:0, kind:'start', k:null, txt:'Largada: ' + KARTS.length + ' karts, ' + V + ' voltas de ' + f1(D.corrida.kmVolta) + ' km'}];
+const DRAWS = [];
+KARTS.forEach(k => {
+  let best = Infinity;
+  k.laps.forEach(l => {
+    const melhor = l.n > 1 && l.dur < best; best = Math.min(best, l.dur);
+    EVT.push({t:l.fim, o:1, kind:'lap', k:k, txt:'volta ' + l.n + ': ' + fmt(l.dur) + (melhor ? '  (melhor até aqui)' : '')});
+  });
+  k.draws.forEach(d => {
+    EVT.push({t:d.t, o:2, kind:'draw', k:k, txt:'sorteio: [' + RAR[d.r].nome + '] ' + d.nome + ' (' + FUN[d.funcao].nome + ') ' + (d.mudou ? '→ entra na equipe' : '→ sem mudança')});
+    DRAWS.push({t:d.t, k:k, d:d});
+  });
+  k.pits.forEach(p => {
+    EVT.push({t:p.inicio, o:3, kind:'alert', k:k, txt:'ALERTA: ' + MOTIVO[p.motivo] + ' → pit'});
+    EVT.push({t:p.fim, o:4, kind:'pit', k:k, txt:'PIT: entrada ' + f1(p.entrada) + ' + serviço ' + f1(p.servico) + ' + saída ' + f1(p.saida) + ' = ' + f1(p.total) + ' s · ' + f1(p.litros) + ' L · gargalo: ' + FUN[p.gargalo].nome});
+  });
+  EVT.push({t:k.total, o:5, kind:'finish', k:k, txt:'cruzou a linha: ' + fmt(k.total)});
+});
+EVT.sort((a, b) => a.t - b.t || a.o - b.o);
+DRAWS.sort((a, b) => a.t - b.t);
+let logN = -1;
+function updateLog(tt){
+  let n = 0; while (n < EVT.length && EVT[n].t <= tt) n++;
+  if (n === logN) return;
+  const novo = n === logN + 1; logN = n;
+  const from = Math.max(0, n - 10); let h = '';
+  for (let i = n - 1; i >= from; i--) {
+    const e = EVT[i];
+    h += '<div class="ev ' + e.kind + (novo && i === n-1 ? ' new' : '') + '"><span class="tm">' + fmt(e.t) + '</span>' +
+      (e.k ? '<span class="tag" style="background:' + e.k.cor + '">' + e.k.nome + '</span>' : '<span class="tag" style="background:#334155">PROVA</span>') +
+      '<span class="tx">' + e.txt + '</span></div>';
+  }
+  $('#log').innerHTML = h;
+}
+
+/* ---------- sorteio e equipes ---------- */
+let drawShown = -1;
+function updateDraw(tt, animate){
+  let n = 0; while (n < DRAWS.length && DRAWS[n].t <= tt) n++;
+  if (n === drawShown) return;
+  const forward = n === drawShown + 1 && drawShown >= 0; drawShown = n;
+  const box = $('#drawbox');
+  if (n === 0) { box.innerHTML = '<div class="ph">Aguardando o primeiro sorteio (um a cada ' + D.corrida.voltasPorSorteio + ' voltas).</div>'; return; }
+  const x = DRAWS[n-1], d = x.d, anim = forward && animate;
+  const res = d.mudou ? 'Substitui ' + d.antes.nome + ' (' + RAR[d.antes.r].nome + ').' : 'Carta de raridade igual ou menor: a equipe continua a mesma.';
+  box.innerHTML = '<div class="flip' + (anim ? '' : ' on') + '"><div class="flip-in"><div class="face back">?</div><div class="face front">' +
+    cardHTML({nome:d.nome, r:d.r}, d.funcao, '') + '</div></div></div>' +
+    '<div class="drawtxt"><b style="color:' + x.k.cor + '">' + x.k.nome + '</b> sorteou <b>' + RAR[d.r].nome + '</b> para ' + FUN[d.funcao].nome + '.<br>' + res + '</div>';
+  if (anim) { const fl = box.querySelector('.flip'); void fl.offsetWidth; setTimeout(() => fl.classList.add('on'), 50); }
+}
+let crewSig = '';
+function updateCrews(tt){
+  const sig = KARTS.map(k => k.draws.filter(d => d.t <= tt && d.mudou).length).join(',');
+  if (sig === crewSig) return; crewSig = sig;
+  let h = '';
+  KARTS.forEach(k => {
+    const c = crewAt(k, tt);
+    const rec = k.draws.filter(d => d.t <= tt && d.mudou && d.t > tt - 30);
+    const pf = rec.length ? rec[rec.length-1].funcao : null;
+    h += '<div class="crewrow"><div class="who"><span class="kname"><span class="sw" style="background:' + k.cor + '"></span>' + k.nome + '</span><span class="cap" style="display:block;margin:0">' + k.potencia + ' cv</span></div><div class="cards">';
+    D.funcoes.forEach(f => { h += cardHTML(c[f.id], f.id, 'mini' + (pf === f.id ? ' pulse' : '')); });
+    h += '</div></div>';
+  });
+  $('#crews').innerHTML = h;
+}
+
+/* ---------- gráfico: tempo de prova comparado ao vencedor ---------- */
+const CH = {w:640, h:250, l:50, r:16, t:14, b:34};
+const REF = KARTS.slice().sort((a, b) => a.total - b.total)[0];
+const effT = (k, n) => { const p = k.pits.find(p => p.lap === n); return k.laps[n-1].fim + (p ? p.total : 0); };  // tempo ao sair da volta n, já com o pit
+const gapOf = (k, n) => effT(k, n) - effT(REF, n);
+let gmin = 0, gmax = 0;
+KARTS.forEach(k => { for (let n = 1; n <= V; n++) { const g = gapOf(k, n); gmin = Math.min(gmin, g); gmax = Math.max(gmax, g); } });
+gmin = Math.floor(gmin / 20) * 20 - 5; gmax = Math.ceil(gmax / 20) * 20 + 5;
+const X = n => CH.l + (n-1) / (V-1) * (CH.w - CH.l - CH.r);
+const Y = g => CH.t + (1 - (g - gmin) / (gmax - gmin)) * (CH.h - CH.t - CH.b);
+let chartSig = '';
+function updateChart(tt){
+  const sig = KARTS.map(k => { let c = 0; for (let n = 1; n <= V; n++) if (effT(k, n) <= tt) c++; return c; }).join(',');
+  if (sig === chartSig) return; chartSig = sig;
+  let s = '';
+  for (let g = Math.ceil(gmin / 20) * 20; g <= gmax; g += 20) {
+    s += '<line class="grid" x1="' + CH.l + '" x2="' + (CH.w-CH.r) + '" y1="' + Y(g).toFixed(1) + '" y2="' + Y(g).toFixed(1) + '"' + (g === 0 ? ' style="stroke:#5b86ff;stroke-dasharray:5 4"' : '') + '/>' +
+         '<text class="ax" x="' + (CH.l-8) + '" y="' + (Y(g)+4).toFixed(1) + '" text-anchor="end">' + (g > 0 ? '+' : '') + g + '</text>';
+  }
+  s += '<text class="ax" x="' + (CH.w-CH.r) + '" y="' + (Y(0)-5).toFixed(1) + '" text-anchor="end" style="fill:#8fb0ff">vencedor: ' + REF.nome + '</text>';
+  for (let n = 1; n <= V; n++) s += '<text class="ax" x="' + X(n) + '" y="' + (CH.h-16) + '" text-anchor="middle">' + n + '</text>';
+  s += '<text class="ax" x="' + ((CH.l + CH.w - CH.r)/2) + '" y="' + (CH.h-2) + '" text-anchor="middle">volta (acima de 0 = atrás do vencedor)</text>';
+  KARTS.forEach(k => {
+    const pts = []; for (let n = 1; n <= V; n++) if (effT(k, n) <= tt) pts.push(n);
+    if (!pts.length) return;
+    s += '<polyline fill="none" stroke="' + k.cor + '" stroke-width="2.5" stroke-linejoin="round" points="' + pts.map(n => X(n).toFixed(1) + ',' + Y(gapOf(k, n)).toFixed(1)).join(' ') + '"/>';
+    pts.forEach(n => {
+      const cx = X(n).toFixed(1), cy = Y(gapOf(k, n)).toFixed(1);
+      s += '<circle cx="' + cx + '" cy="' + cy + '" r="3.5" fill="' + k.cor + '"/>';
+      if (k.pits.some(p => p.lap === n)) s += '<circle cx="' + cx + '" cy="' + cy + '" r="8" fill="none" stroke="#f59e0b" stroke-width="2"/>';
+    });
+  });
+  $('#chart').innerHTML = s;
+}
+$('#leg').innerHTML = KARTS.map(k => '<span><span class="sw" style="background:' + k.cor + '"></span> ' + k.nome + '</span>').join('') + '<span><span class="sw" style="background:none;border:2px solid #f59e0b;border-radius:50%"></span> pit feito ao fim da volta (já incluído no tempo)</span>';
+
+/* ---------- pódio ---------- */
+let podioOn = false;
+function updatePodio(tt){
+  const pronto = tt >= TMAX - 0.001;
+  if (pronto === podioOn) return; podioOn = pronto;
+  const box = $('#podiobox');
+  if (!pronto) { box.innerHTML = '<div class="empty">O pódio aparece quando a bandeirada cair. Use “Ir ao pódio” para pular.</div>'; return; }
+  const ord = KARTS.slice().sort((a, b) => a.total - b.total), best = ord[0].total;
+  let h = '<div class="podium">';
+  ord.forEach((k, i) => {
+    const c = crewAt(k, Infinity), parado = k.pits.reduce((a, p) => a + p.total, 0);
+    const melhorVolta = Math.min.apply(null, k.laps.map(l => l.dur));
+    h += '<div class="place p' + (i+1) + '"><div class="stack">' + D.funcoes.map(f => cardHTML(c[f.id], f.id, 'mini')).join('') + '</div>' +
+      kartSVG(k.cor, k.id + 1) +
+      '<div class="block"><div class="pos">' + (i+1) + 'º</div><div class="pn">' + k.nome + ' · ' + k.piloto + '</div><div class="pt">' + fmt(k.total) + '</div><div class="pd">' + (i ? '+' + f1(k.total - best) + ' s' : 'vencedor') + '</div></div>' +
+      '<div class="pchips"><span class="chip">' + k.potencia + ' cv</span><span class="chip">tanque ' + k.tanque + ' L</span><span class="chip">' + k.pits.length + ' pits · ' + f1(parado) + ' s parados</span><span class="chip">melhor volta ' + fmt(melhorVolta) + '</span></div></div>';
+  });
+  box.innerHTML = h + '</div>';
+}
+
+/* ---------- controle de tempo ---------- */
+let t = 0, playing = true, speed = 2, last = performance.now();
+const scrub = $('#scrub'); scrub.max = TMAX.toFixed(1);
+const speedsEl = $('#speeds');
+[1, 2, 4, 8].forEach(v => { const b = document.createElement('button'); b.textContent = v + '×'; b.dataset.v = v; if (v === speed) b.className = 'on'; speedsEl.appendChild(b); });
+speedsEl.addEventListener('click', e => { if (e.target.dataset.v) { speed = +e.target.dataset.v; [...speedsEl.children].forEach(b => b.className = (+b.dataset.v === speed ? 'on' : '')); } });
+const playBtn = $('#play');
+const syncPlay = () => { playBtn.textContent = playing ? '⏸ Pausar' : '▶ Continuar'; };
+playBtn.onclick = () => { if (t >= TMAX) t = 0; playing = !playing; syncPlay(); };
+$('#reiniciar').onclick = () => { t = 0; playing = true; syncPlay(); };
+$('#fim').onclick = () => { t = TMAX; playing = false; syncPlay(); };
+scrub.addEventListener('input', () => { t = +scrub.value; playing = false; syncPlay(); });
+$('#resumo').textContent = KARTS.length + ' karts · ' + V + ' voltas de ' + f1(D.corrida.kmVolta) + ' km · sorteio a cada ' + D.corrida.voltasPorSorteio + ' voltas · semente ' + D.corrida.semente;
+const h = location.hash.match(/t=([\d.]+)/); if (h) { t = Math.min(TMAX, +h[1]); playing = false; }
+syncPlay();
+
+function render(animate){
+  scrub.value = t;
+  $('#clock').textContent = 'tempo de prova ' + fmt(t) + ' / ' + fmt(TMAX);
+  updateTrack(t); updateRank(t); updateLog(t); updateDraw(t, animate); updateCrews(t); updateChart(t); updatePodio(t);
+}
+function frame(now){
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing) { t = Math.min(TMAX, t + dt * BASE_RATE * speed); if (t >= TMAX) { playing = false; syncPlay(); } }
+  render(playing);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
