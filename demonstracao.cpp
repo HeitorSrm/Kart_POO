@@ -2,6 +2,7 @@
 
 #include "entrada.hpp"
 #include "narrador.hpp"
+#include "relatorio_html.hpp"
 #include "simulacao.hpp"
 
 #include <iostream>
@@ -46,6 +47,7 @@ void executarDemonstracao(bool cores) {
     painel.reproduzir(resultado, 3);
     painel.classificacao(resultado);
     painel.equipes(resultado);
+    gerarRelatorioEAvisar(resultado);
 
     titulo("3. Caso de borda: tanque pequeno demais para uma volta");
     ConfigCorrida invalida = configuracaoPadrao();

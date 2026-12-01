@@ -3,6 +3,7 @@
 #include "entrada.hpp"
 #include "narrador.hpp"
 #include "regulamento.hpp"
+#include "relatorio_html.hpp"
 #include "simulacao.hpp"
 
 #include <cstdlib>
@@ -70,6 +71,7 @@ namespace {
         painel.reproduzir(resultado, replayMs);
         painel.classificacao(resultado);
         painel.equipes(resultado);
+        gerarRelatorioEAvisar(resultado);
     }
 }
 
