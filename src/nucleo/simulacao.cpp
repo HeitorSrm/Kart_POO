@@ -146,9 +146,9 @@ namespace {
 // Os valores padrao pertencem a quem monta a corrida (aqui), nao ao regulamento.
 ConfigKart kartPadrao(int indice) {
     static const std::array<ConfigKart, 3> PADROES{{
-        {"Cometa", "Mario", "Vermelho", {30.0, 5.0, 90}},
-        {"Brisa", "Lia", "Azul", {20.0, 5.0, 90}},
-        {"Trovão", "Caio", "Amarelo", {40.0, 5.0, 90}},
+        {"Cometa", "Mario", "azul", {30.0, 5.0, 90}},
+        {"Brisa", "Lia", "verde", {20.0, 5.0, 90}},
+        {"Trovão", "Caio", "vermelho", {40.0, 5.0, 90}},
     }};
     return PADROES[static_cast<std::size_t>(indice) % PADROES.size()];
 }
