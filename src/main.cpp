@@ -2,9 +2,9 @@
 #include <vector>
 #include <memory>
 #include <iostream>
-#include "kart.hpp"
-#include "sensor.hpp"
-#include "entrada.hpp"
+#include "nucleo/kart.hpp"
+#include "nucleo/sensor.hpp"
+#include "entrada/entrada.hpp"
 
 void display(const Kart& kart) {
     std::cout << "=== TELEMETRIA DO KART ===\n\n";

@@ -2,3 +2,4 @@ programa
 a.out
 *.o
 .vscode/
+build/
