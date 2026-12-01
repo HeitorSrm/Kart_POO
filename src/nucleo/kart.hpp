@@ -73,21 +73,4 @@ private:
     bool faroisLigados_;
 };
 
-class Duracao {
-    public:
-        explicit Duracao(long long segundos);
-        long long emSegundos() const;
-
-        bool operator<(Duracao outra) const;
-        bool operator>(Duracao outra) const;
-        bool operator==(Duracao outra) const;
-        bool operator!=(Duracao outra) const;
-        bool descontarSePossivel(Duracao outra);
-        Duracao& operator+=(Duracao outra);
-        Duracao& operator-=(Duracao outra);
-
-    private:
-        long long segundos_;
-};
-
 #endif

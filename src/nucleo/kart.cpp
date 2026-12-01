@@ -1,5 +1,4 @@
 #include "kart.hpp"
-#include <iostream>
 #include <string>
 #include <cmath> 
 #include <stdexcept>
@@ -7,11 +6,12 @@
 
 
 Kart::Kart(std::string nome, std::string piloto, std::string chassi, std::string cor, PerfilKart perfil)
-    : nome_{nome}, piloto_{piloto}, chassi_{chassi}, cor_{cor}, perfil_{perfil}, quantidadeVoltas_{0},
-     melhorVolta_{0.0}, velocidadeKmh_{0}, combustivelLitros_{perfil.tanqueLitros},
+    : nome_{nome}, piloto_{piloto}, chassi_{chassi}, cor_{cor}, perfil_{perfil},
+      velocidadeKmh_{0}, combustivelLitros_{perfil.tanqueLitros}, quantidadeVoltas_{0},
+      melhorVolta_{0.0},
       sensorPressao_{"PNEU_1", 82.0, 70.0, 90.0},
-      sensorTemperatura_{"MOTOR_1", 92.0, 105.0}, 
-      sensorLuminosidade_{"LUZ_1", 700.0, 150.0},         
+      sensorTemperatura_{"MOTOR_1", 92.0, 105.0},
+      sensorLuminosidade_{"LUZ_1", 700.0, 150.0},
       faroisLigados_{false} {
     if (perfil.potenciaCv <= 0.0 || perfil.tanqueLitros <= 0.0 || perfil.velocidadeMaxKmh <= 0) {
         throw std::invalid_argument("Perfil do kart invalido: potencia, tanque e velocidade maxima devem ser positivos.");
@@ -72,8 +72,7 @@ bool Kart::consumir(double litros) {
 
 bool Kart::registrarVolta(double tempo) {
     if (tempo <= 0.0) {
-        std::cout << "Volta " << getNome() << " inválida!\n" << std::endl;
-        return false;
+        return false;   // quem chama decide como avisar; o Kart nao imprime nada
     }
 
     quantidadeVoltas_++;
@@ -135,47 +134,4 @@ const Sensor& Kart::sensorTemperatura() const {
 
 const Sensor& Kart::sensorLuminosidade() const {
     return sensorLuminosidade_;
-}
-
-Duracao::Duracao(long long segundos) : segundos_{segundos} {}
-
-long long Duracao::emSegundos() const {
-    return segundos_;
-}
-
-bool Duracao::operator<(Duracao outra) const {
-    return segundos_ < outra.emSegundos();
-}
-
-bool Duracao::operator>(Duracao outra) const {
-    return segundos_ > outra.emSegundos();
-}
-
-bool Duracao::operator==(Duracao outra) const {
-    return segundos_ == outra.emSegundos();
-}
-
-bool Duracao::operator!=(Duracao outra) const {
-    return segundos_ != outra.emSegundos();
-}
-
-bool Duracao::descontarSePossivel(Duracao outra) {
-    if (outra.emSegundos() > segundos_) {
-        return false;
-    }
-    segundos_ -= outra.emSegundos();
-    return true;
-}
-
-Duracao& Duracao::operator-=(Duracao outra) {
-    if (outra.emSegundos() > segundos_) {
-        throw std::invalid_argument("Não é possível subtrair uma duração maior do que a atual.");
-    }
-    segundos_ -= outra.emSegundos();
-    return *this;
-}
-
-Duracao& Duracao::operator+=(Duracao outra) {
-    segundos_ += outra.emSegundos();
-    return *this;
 }
