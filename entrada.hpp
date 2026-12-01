@@ -2,6 +2,8 @@
 #define ENTRADA_HPP
 
 #include <cmath>
+#include <iostream>
+#include <stdexcept>
 #include <locale>
 #include <sstream>
 #include <string>
@@ -33,6 +35,52 @@ bool parse_numero(const std::string& texto, T& valor) {
 
     valor = lido;
     return true;
+}
+
+// true se minimo <= valor <= maximo. Exige so operator<= do tipo T.
+template <typename T>
+bool is_between(const T& valor, const T& minimo, const T& maximo) {
+    return minimo <= valor && valor <= maximo;
+}
+
+// Pergunta ate receber um numero completo dentro de [minimo, maximo].
+// Enter (linha vazia) ou fim da entrada devolvem 'padrao', o que evita laco infinito.
+// T e deduzido dos argumentos (int ou double), ex.: ler_valor("Voltas", 2, 60, 12).
+template <typename T>
+T ler_valor(const std::string& pergunta, T minimo, T maximo, T padrao,
+            std::istream& in = std::cin, std::ostream& out = std::cout) {
+    if (!is_between(padrao, minimo, maximo)) {
+        throw std::invalid_argument("ler_valor: padrao fora do intervalo");
+    }
+    while (true) {
+        out << pergunta << " [" << minimo << " a " << maximo << ", Enter = " << padrao << "]: ";
+        std::string linha;
+        if (!std::getline(in, linha)) return padrao;
+        if (linha.find_first_not_of(" \t\r") == std::string::npos) return padrao;
+
+        T valor{};
+        if (!parse_numero(linha, valor)) {
+            out << "  entrada invalida: digite so um numero (ex.: " << padrao << ").\n";
+            continue;
+        }
+        if (!is_between(valor, minimo, maximo)) {
+            out << "  fora do regulamento: aceito de " << minimo << " a " << maximo << ".\n";
+            continue;
+        }
+        return valor;
+    }
+}
+
+// Texto livre com valor padrao (Enter ou fim da entrada).
+inline std::string ler_texto(const std::string& pergunta, const std::string& padrao,
+                             std::istream& in = std::cin, std::ostream& out = std::cout) {
+    out << pergunta << " [Enter = " << padrao << "]: ";
+    std::string linha;
+    if (!std::getline(in, linha)) return padrao;
+    const auto ini = linha.find_first_not_of(" \t\r");
+    if (ini == std::string::npos) return padrao;
+    const auto fim = linha.find_last_not_of(" \t\r");
+    return linha.substr(ini, fim - ini + 1);
 }
 
 #endif
