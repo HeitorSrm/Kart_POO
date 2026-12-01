@@ -1,15 +1,11 @@
 #include "sensor.hpp"
-#include <iostream>
-#include <string>
 
-#include "sensor.hpp"
+#include <string>
 
 //Sensor
 Sensor::Sensor(std::string identificador, double leituraBruta)
     : identificador_(identificador), leituraBruta_(leituraBruta) {}
-    Sensor::~Sensor() {
-        std::cout << "[fim sensor] " << identificador_ << std::endl;
-    }
+Sensor::~Sensor() = default;
 
 std::string Sensor::identificador() const {
     return identificador_;
@@ -26,9 +22,7 @@ void Sensor::atualizarLeituraBruta(double valor) {
 //SensorTemperaturaMotor
 SensorTemperaturaMotor::SensorTemperaturaMotor(std::string identificador, double leituraBruta, double limiteAlertaC)
     : Sensor(identificador, leituraBruta), limiteAlertaC_(limiteAlertaC) {}
-    SensorTemperaturaMotor::~SensorTemperaturaMotor() {
-        std::cout << "[fim sensor temperatura] " << identificador() << std::endl;
-    }
+SensorTemperaturaMotor::~SensorTemperaturaMotor() = default;
 
 double SensorTemperaturaMotor::temperaturaCelsius() const {
     return leituraBruta();
