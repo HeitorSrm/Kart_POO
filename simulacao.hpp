@@ -23,6 +23,7 @@ struct ConfigCorrida {
     std::vector<ConfigKart> karts;
 };
 
+ConfigKart kartPadrao(int indice);   // 4 karts de exemplo, indices 0..3
 ConfigCorrida configuracaoPadrao();
 
 // Lista de problemas da configuracao (vazia = valida). Ex.: tanque pequeno

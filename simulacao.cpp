@@ -1,15 +1,14 @@
 #include "simulacao.hpp"
 
 #include "cores.hpp"
+#include "formato.hpp"
 #include "kart.hpp"
 #include "modelo.hpp"
 
 #include <algorithm>
 #include <cmath>
-#include <iomanip>
 #include <numeric>
 #include <random>
-#include <sstream>
 #include <stdexcept>
 
 namespace {
@@ -19,21 +18,6 @@ namespace {
         {"Beto", "Lalá", "Moa"},
         {"Nena", "Vado", "Cléo"},
     }};
-
-    std::string numero(double valor, int casas) {
-        std::ostringstream saida;
-        saida << std::fixed << std::setprecision(casas) << valor;
-        return saida.str();
-    }
-
-    std::string minutosSegundos(double segundos) {
-        const int minutos = static_cast<int>(segundos) / 60;
-        const double resto = segundos - minutos * 60;
-        std::ostringstream saida;
-        saida << minutos << ':' << std::setfill('0') << std::setw(4) << std::fixed
-              << std::setprecision(1) << resto;
-        return saida.str();
-    }
 
     std::vector<MembroEquipe> fotografia(const Equipe& equipe) {
         std::vector<MembroEquipe> lista;
@@ -159,12 +143,21 @@ namespace {
     }
 }
 
+ConfigKart kartPadrao(int indice) {
+    using namespace regulamento;
+    static const ConfigKart PADROES[KARTS_MAX] = {
+        {"Cometa", "Mario", 0, {30.0, TANQUE_PADRAO_L, VELOCIDADE_PADRAO_KMH}},
+        {"Brisa", "Lia", 1, {20.0, TANQUE_PADRAO_L, VELOCIDADE_PADRAO_KMH}},
+        {"Trovão", "Caio", 2, {40.0, TANQUE_PADRAO_L, VELOCIDADE_PADRAO_KMH}},
+        {"Raio", "Duda", 3, {25.0, TANQUE_PADRAO_L, VELOCIDADE_PADRAO_KMH}},
+    };
+    return PADROES[indice % KARTS_MAX];
+}
+
 ConfigCorrida configuracaoPadrao() {
     using namespace regulamento;
     ConfigCorrida c{KM_VOLTA_PADRAO, VOLTAS_PADRAO, SEMENTE_PADRAO, {}};
-    c.karts.push_back({"Cometa", "Mario", 0, {30.0, TANQUE_PADRAO_L, VELOCIDADE_PADRAO_KMH}});
-    c.karts.push_back({"Brisa", "Lia", 1, {20.0, TANQUE_PADRAO_L, VELOCIDADE_PADRAO_KMH}});
-    c.karts.push_back({"Trovao", "Caio", 2, {40.0, TANQUE_PADRAO_L, VELOCIDADE_PADRAO_KMH}});
+    for (int i = 0; i < KARTS_PADRAO; ++i) c.karts.push_back(kartPadrao(i));
     return c;
 }
 

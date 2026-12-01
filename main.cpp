@@ -1,169 +1,104 @@
-#include <string>
-#include <vector>
-#include <memory>
-#include <iostream>
-#include "kart.hpp"
-#include "sensor.hpp"
+#include "cores.hpp"
+#include "demonstracao.hpp"
 #include "entrada.hpp"
+#include "narrador.hpp"
+#include "regulamento.hpp"
+#include "simulacao.hpp"
 
-void display(const Kart& kart) {
-    std::cout << "=== TELEMETRIA DO KART ===\n\n";
-    
-    std::cout << "PNEUS\n";
-    std::cout << "Pressao ............. " << kart.pressaoPneu() << " kPa\n";
-    std::cout << "Estado .............. " << (kart.pressaoSegura() ? "OK" : "ALERTA") << "\n\n";
-    
-    std::cout << "MOTOR\n";
-    std::cout << "Temperatura ......... " << kart.temperaturaMotor() << " C\n";
-    std::cout << "Estado .............. " << (kart.temperaturaSegura() ? "OK" : "ALERTA") << "\n\n";
-    
-    std::cout << "AMBIENTE\n";
-    std::cout << "Luminosidade ........ " << kart.luminosidade() << " lux\n";
-    std::cout << "Farois .............. " << (kart.faroisLigados() ? "LIGADOS" : "desligados") << "\n\n";
-    
-    std::cout << "KART\n";
-    std::cout << "Velocidade .......... " << kart.getVelocidadeKmh() << " km/h\n";
-    std::cout << "=============================\n\n";
-}
+#include <cstdlib>
+#include <cstring>
+#include <iostream>
+#include <string>
 
-void displayStatus(const Sensor& sensor) {
-    std::cout << "Sensor " << sensor.identificador() << ": " 
-              << (sensor.requerAtencao() ? "ATENCAO" : "OK") << "\n";
-}
+#if defined(__unix__) || defined(__APPLE__)
+#include <unistd.h>
+#endif
 
-// LAB08 Etapa 3: Mostra que o sensor local encerra o sensor em qualquer saída
-void diagnosticarCaminhos(bool sairCedo) {
-    std::unique_ptr<Sensor> sensor = std::make_unique<SensorTemperaturaMotor>( sairCedo ? "CAMINHO-CEDO" : "CAMINHO-NORMAL", 90.0,105.0);
-    std::cout << "Sensor criado: " << sensor->identificador() << "\n";
-
-    if (sairCedo) {
-        std::cout << "Saindo cedo...\n";
-        return; // Retorna antes de consultar o sensor
+namespace {
+    bool terminalComCor() {
+        if (std::getenv("NO_COLOR") != nullptr) return false;
+#if defined(__unix__) || defined(__APPLE__)
+        return isatty(STDOUT_FILENO) != 0;
+#else
+        return false;
+#endif
     }
 
-    displayStatus(*sensor);
-    std::cout << "Saindo normalmente...\n";
-} // Dono local sai do escopo
+    void configurar(ConfigCorrida& config, int& replayMs) {
+        using namespace regulamento;
+        std::cout << "\n--- Configurar corrida (Enter mantem o valor atual) ---\n";
+        config.kmPorVolta = ler_valor("Km por volta", KM_VOLTA_MIN, KM_VOLTA_MAX, config.kmPorVolta);
+        config.voltas = ler_valor("Numero de voltas", VOLTAS_MIN, VOLTAS_MAX, config.voltas);
+        config.semente = ler_valor("Semente do sorteio", SEMENTE_MIN, SEMENTE_MAX, config.semente);
+        replayMs = ler_valor("Replay (ms reais por segundo simulado, 0 = instantaneo)",
+                             REPLAY_MIN_MS, REPLAY_MAX_MS, replayMs);
 
-template <typename T>
-void testarParse(const std::string& texto) {
-    T valor{};
-    std::cout << "  \"" << texto << "\" -> ";
-    if (parse_numero(texto, valor)) {
-        std::cout << "aceito (" << valor << ")\n";
-    } else {
-        std::cout << "recusado\n";
+        const int quantidade = ler_valor("Numero de karts", KARTS_MIN, KARTS_MAX,
+                                         static_cast<int>(config.karts.size()));
+        while (static_cast<int>(config.karts.size()) < quantidade) {
+            config.karts.push_back(kartPadrao(static_cast<int>(config.karts.size())));
+        }
+        config.karts.resize(static_cast<std::size_t>(quantidade), kartPadrao(0));
+
+        for (std::size_t i = 0; i < config.karts.size(); ++i) {
+            ConfigKart& k = config.karts[i];
+            std::cout << "\nKart " << (i + 1) << "\n";
+            k.nome = ler_texto("  Nome", k.nome);
+            k.piloto = ler_texto("  Piloto", k.piloto);
+            std::cout << "  Cores:";
+            for (std::size_t c = 0; c < coresDisponiveis().size(); ++c) {
+                std::cout << " " << (c + 1) << "=" << coresDisponiveis()[c].nome;
+            }
+            std::cout << "\n";
+            k.cor = ler_valor("  Cor", 1, static_cast<int>(coresDisponiveis().size()), k.cor + 1) - 1;
+            k.perfil.potenciaCv = ler_valor("  Potencia (cv)", POTENCIA_MIN_CV, POTENCIA_MAX_CV, k.perfil.potenciaCv);
+            k.perfil.tanqueLitros = ler_valor("  Tanque (L)", TANQUE_MIN_L, TANQUE_MAX_L, k.perfil.tanqueLitros);
+            k.perfil.velocidadeMaxKmh = ler_valor("  Velocidade maxima (km/h)", VELOCIDADE_MIN_KMH,
+                                                  VELOCIDADE_MAX_KMH, k.perfil.velocidadeMaxKmh);
+        }
+    }
+
+    void correr(const ConfigCorrida& config, int replayMs, const PainelTerminal& painel) {
+        const std::vector<std::string> erros = validar(config);
+        if (!erros.empty()) {
+            std::cout << "\nConfiguracao recusada:\n";
+            for (const std::string& erro : erros) std::cout << "  - " << erro << "\n";
+            std::cout << "Ajuste em \"Configurar corrida\" e tente de novo.\n";
+            return;
+        }
+        const ResultadoCorrida resultado = simularCorrida(config);
+        painel.reproduzir(resultado, replayMs);
+        painel.classificacao(resultado);
+        painel.equipes(resultado);
     }
 }
 
-void demonstrarParseNumero() {
-    std::cout << "\n--- parse_numero<T> ---\n";
-    std::cout << "T = int:\n";
-    testarParse<int>("12");
-    testarParse<int>("12abc");
-    testarParse<int>("12.5");
-    std::cout << "T = double:\n";
-    testarParse<double>("12.5");
-    testarParse<double>("NaN");
-    testarParse<double>("");
-}
-
-int main() {
-    // --- TESTES DO KART ---
-    Kart kart1("Cometa", "Mario", "CH-001", "Vermelho", PerfilKart{30.0, 10.0, 120});
-
-    kart1.acelerar(30);
-    kart1.acelerar(70);
-    kart1.frear(20);
-    
-    const int antes = kart1.getVelocidadeKmh();
-    const bool aceitou = kart1.frear(30); // Vai recusar
-    const int depois = kart1.getVelocidadeKmh();
-
-    std::cout << "Velocidade antes de frear: " << antes << " km/h" << std::endl;
-    std::cout << "Tentativa de frear 30 km/h: " << (aceitou ? "Aceita" : "Recusada") << std::endl;
-    std::cout << "Velocidade depois de frear: " << depois << " km/h\n" << std::endl;
-
-    kart1.abastecer(3.0);
-    kart1.registrarVolta(61.8);
-    kart1.registrarVolta(60.9);
-    kart1.registrarVolta(-2.0); // Vai recusar
-
-    // --- 5. TESTE DOS SENSORES ---
-    kart1.frear(kart1.getVelocidadeKmh()); 
-    kart1.acelerar(50);
-
-    // Passo 1: Valores iniciais seguros
-    kart1.atualizarPressao(82.0);
-    kart1.atualizarTemperatura(92.0);
-    kart1.atualizarLuminosidade(700.0);
-    kart1.atualizarFarois();
-
-    std::cout << "\n--- ESTADO INICIAL (displayStatus) ---\n";
-    displayStatus(kart1.sensorPressao());
-    displayStatus(kart1.sensorTemperatura());
-    displayStatus(kart1.sensorLuminosidade());
-
-    std::cout << "\n--- LEITURA INICIAL ---\n";
-    display(kart1);
-
-    // Passo 2: Experiência de Referência e Virtualidade
-    std::cout << "\n--- EXPERIENCIA DE REFERENCIA ---\n";
-    const Sensor& ref = kart1.sensorTemperatura();
-    
-    std::cout << "Requer atencao antes ? " << (ref.requerAtencao() ? "true" : "false") << '\n';
-    
-    kart1.atualizarTemperatura(108.0); // Modifica a temperatura internamente pelo Kart
-    
-    std::cout << "Requer atencao depois ? " << (ref.requerAtencao() ? "true" : "false") << '\n';
-
-    // Passo 3: Colocar o restante dos sensores em alerta
-    kart1.atualizarPressao(62.0);
-    kart1.atualizarLuminosidade(120.0);
-    kart1.atualizarFarois();
-
-    std::cout << "\n--- ESTADO DE ALERTA (displayStatus) ---\n";
-    displayStatus(kart1.sensorPressao());
-    displayStatus(kart1.sensorTemperatura());
-    displayStatus(kart1.sensorLuminosidade());
-
-    std::cout << "\n--- NOVA LEITURA ---\n";
-    display(kart1);
-
-    // --- LAB08 Etapa 1: Observadores (consultam sem possuir) ---
-    std::cout << "\n--- LAB08 Etapa 1: Observadores ---\n";
-
-    // a) lista de ponteiros emprestados: nenhum deles é dono do sensor; todos são observadores.
-    std::vector<const Sensor*> observadores;
-    observadores.push_back(&kart1.sensorPressao());
-    observadores.push_back(&kart1.sensorTemperatura());
-    observadores.push_back(&kart1.sensorLuminosidade());
-
-    // b) percorre a interface comum
-    for (const Sensor* observador : observadores) {
-        displayStatus(*observador);
+int main(int argc, char** argv) {
+    const bool cores = terminalComCor();
+    if (argc > 1 && std::strcmp(argv[1], "--demo") == 0) {
+        executarDemonstracao(cores);
+        return 0;
     }
 
-    // c) apagam só os acessos, não os sensores originais. O Kart continua dono de seus sensores.
-    observadores.clear();
-    std::cout << "Observadores apos clear(): " << observadores.size() << std::endl;
-    displayStatus(kart1.sensorTemperatura());
+    ConfigCorrida config = configuracaoPadrao();
+    int replayMs = regulamento::REPLAY_PADRAO_MS;
+    PainelTerminal painel(std::cout, cores);
 
-    // --- LAB08 Etapa 2: Destruição visivel (DIAG-MOTOR) ---
-    std::cout << "\n--- LAB08 Etapa 2: DIAG-MOTOR ---\n";
-    {
-        std::unique_ptr<Sensor> diag = std::make_unique<SensorTemperaturaMotor>("DIAG-MOTOR", 90.0, 105.0);
-        displayStatus(*diag);
-        std::cout << "Saindo do bloco...\n";
+    while (true) {
+        painel.configuracao(config);
+        std::cout << "\n=== COMETA: SIMULADOR DE CORRIDA E PIT STOP ===\n"
+                  << " 1) Iniciar corrida\n"
+                  << " 2) Configurar corrida\n"
+                  << " 3) Estimativa (voltas por pit, pits e tempo)\n"
+                  << " 0) Sair\n";
+        const int opcao = ler_valor("Escolha", 0, 3, 1);
+        if (!std::cin) break;          // fim da entrada: sai em vez de repetir o padrao
+
+        if (opcao == 0) break;
+        if (opcao == 1) correr(config, replayMs, painel);
+        if (opcao == 2) configurar(config, replayMs);
+        if (opcao == 3) painel.estimativas(config);
     }
-    std::cout << "Bloco encerrado. O destrutor do sensor DIAG-MOTOR foi chamado.\n";
-
-    // --- LAB08 Etapa 3: RAII nos dois caminhos ---
-    std::cout << "\n--- LAB08 Etapa 3: Caminhos ---\n";
-    diagnosticarCaminhos(true);  // Sair cedo
-    diagnosticarCaminhos(false); // Sair normalmente
-
-    demonstrarParseNumero();
-
+    std::cout << "\nAte a proxima corrida!\n";
     return 0;
 }
