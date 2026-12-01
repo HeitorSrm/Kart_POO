@@ -70,7 +70,7 @@ void demonstrarParseNumero() {
 
 int main() {
     // --- TESTES DO KART ---
-    Kart kart1("Cometa", "Mario", "CH-001", "Vermelho");
+    Kart kart1("Cometa", "Mario", "CH-001", "Vermelho", PerfilKart{30.0, 10.0, 120});
 
     kart1.acelerar(30);
     kart1.acelerar(70);

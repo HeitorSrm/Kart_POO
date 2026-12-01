@@ -1,17 +1,19 @@
 #ifndef KART_HPP
 #define KART_HPP
 #include "sensor.hpp"
+#include "regulamento.hpp"
 
 #include <string>
 
 class Kart {
 public:
-    Kart(std::string nome, std::string piloto, std::string chassi, std::string cor);
+    Kart(std::string nome, std::string piloto, std::string chassi, std::string cor, PerfilKart perfil);
 
     std::string getNome() const;
     std::string getPiloto() const;
     std::string getChassi() const;
     std::string getCor() const;
+    PerfilKart perfil() const;
     int getVelocidadeKmh() const;
     double getCombustivelLitros() const;
     int quantidadeVoltas() const;
@@ -24,6 +26,7 @@ public:
     bool acelerar(int incrementoKmh);
     bool frear(int decrementoKmh);
     bool abastecer(double litros);
+    bool consumir(double litros);
     bool registrarVolta(double tempo);
 
 
@@ -50,6 +53,7 @@ private:
     std::string piloto_;
     std::string chassi_;
     std::string cor_;
+    PerfilKart perfil_;
     int velocidadeKmh_;
     double combustivelLitros_;
     int quantidadeVoltas_;
@@ -59,23 +63,6 @@ private:
     SensorTemperaturaMotor sensorTemperatura_;
     SensorLuminosidade sensorLuminosidade_;
     bool faroisLigados_;
-};
-
-class Duracao {
-    public:
-        explicit Duracao(long long segundos);
-        long long emSegundos() const;
-
-        bool operator<(Duracao outra) const;
-        bool operator>(Duracao outra) const;
-        bool operator==(Duracao outra) const;
-        bool operator!=(Duracao outra) const;
-        bool descontarSePossivel(Duracao outra);
-        Duracao& operator+=(Duracao outra);
-        Duracao& operator-=(Duracao outra);
-
-    private:
-        long long segundos_;
 };
 
 #endif
