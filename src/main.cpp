@@ -3,6 +3,7 @@
 #include <memory>
 #include <iostream>
 #include "nucleo/kart.hpp"
+#include "nucleo/regulamento.hpp"
 #include "nucleo/sensor.hpp"
 #include "entrada/entrada.hpp"
 
@@ -70,7 +71,16 @@ void demonstrarParseNumero() {
 
 int main() {
     // --- TESTES DO KART ---
-    Kart kart1("Cometa", "Mario", "CH-001", "Vermelho", PerfilKart{30.0, 10.0, 120});
+    // O usuario escolhe o perfil do kart; Enter mantem o padrao (os valores de antes).
+    PerfilKart perfil{};
+    perfil.potenciaCv = ler_valor("Potencia (cv)", regulamento::POTENCIA_MIN_CV, regulamento::POTENCIA_MAX_CV, 30.0);
+    perfil.tanqueLitros = ler_valor("Tanque (L)", regulamento::TANQUE_MIN_L, regulamento::TANQUE_MAX_L, 10.0);
+    perfil.velocidadeMaxKmh = ler_valor("Velocidade maxima (km/h)", regulamento::VELOCIDADE_MIN_KMH,
+                                        regulamento::VELOCIDADE_MAX_KMH, 120);
+
+    Kart kart1("Cometa", "Mario", "CH-001", "Vermelho", perfil);
+    std::cout << "Kart criado com perfil: " << perfil.potenciaCv << " cv, tanque " << perfil.tanqueLitros
+              << " L, max " << perfil.velocidadeMaxKmh << " km/h\n\n";
 
     kart1.acelerar(30);
     kart1.acelerar(70);
